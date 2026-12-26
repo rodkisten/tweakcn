@@ -1,5 +1,7 @@
 "use client";
 
+import { tokenNames } from "@rodkisten/uai-tokens/contract";
+
 import { createContext, useContext, useEffect } from "react";
 import { useEditorStore } from "../store/editor-store";
 
@@ -84,14 +86,20 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
 export function resetEditorAppearance() {
   const root = document.documentElement;
 
-  for (const name of Array.from(root.style)) {
-    if (
-      name.startsWith("--") &&
-      name !== "--x" &&
-      name !== "--y"
-    ) {
-      root.style.removeProperty(name);
-    }
+  const properties = [
+    ...tokenNames.map((name) => `--${name}`),
+    "--shadow-2xs",
+    "--shadow-xs",
+    "--shadow-sm",
+    "--shadow",
+    "--shadow-md",
+    "--shadow-lg",
+    "--shadow-xl",
+    "--shadow-2xl",
+  ];
+
+  for (const property of properties) {
+    root.style.removeProperty(property);
   }
 }
 
