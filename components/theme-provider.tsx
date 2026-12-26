@@ -2,8 +2,8 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { useEditorStore } from "../store/editor-store";
-import { applyThemeToElement } from "@/utils/apply-theme";
-import { resolveShellTheme } from "@/components/uai/native-storage";
+
+
 import { useThemePresetFromUrl } from "@/hooks/use-theme-preset-from-url";
 
 type Theme = "dark" | "light";
@@ -39,8 +39,9 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     const root = document.documentElement;
     if (!root) return;
 
-    applyThemeToElement(resolveShellTheme(themeState), root);
-  }, [themeState]);
+    root.classList.toggle("dark", themeState.currentMode === "dark");
+    root.style.colorScheme = themeState.currentMode;
+  }, [themeState.currentMode]);
 
   const handleThemeChange = (newMode: Theme) => {
     setThemeState({ ...themeState, currentMode: newMode });
@@ -78,6 +79,20 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
       {children}
     </ThemeProviderContext.Provider>
   );
+}
+
+export function resetEditorAppearance() {
+  const root = document.documentElement;
+
+  for (const name of Array.from(root.style)) {
+    if (
+      name.startsWith("--") &&
+      name !== "--x" &&
+      name !== "--y"
+    ) {
+      root.style.removeProperty(name);
+    }
+  }
 }
 
 export const useTheme = () => {

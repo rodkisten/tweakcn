@@ -10,6 +10,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UaiGallery } from "./gallery";
+import { ComponentTokenControls } from "./component-token-controls";
+import { LivePreviewControl } from "./live-preview-control";
 import { useUaiSession, viewports } from "./session-provider";
 import type { Viewport } from "./session-provider";
 
@@ -79,6 +81,9 @@ export function NativeUaiPreview() {
           {status && ` · ${status}`}
         </span>
       </div>
+
+      <ComponentTokenControls />
+      <LivePreviewControl />
 
       <div className="min-h-0 flex-1 overflow-auto">
         <div className="mx-auto" style={{ width: viewports[viewport] }}>

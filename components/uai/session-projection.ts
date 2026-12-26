@@ -1,3 +1,4 @@
+import { componentTokenRegistry } from "@rodkisten/uai-tokens/component-tokens";
 import {
   createEditorProjection,
   projectEditorChanges,
@@ -12,7 +13,30 @@ export function projectSession(
 ) {
   const projection = createEditorProjection(session.baseline, defaults);
 
-  return projectEditorChanges(projection, current);
+  const result = projectEditorChanges(projection, current);
+  const styles = {
+    light: { ...result.theme.styles.light },
+    dark: { ...result.theme.styles.dark },
+  };
+
+  for (const mode of ["light", "dark"] as const) {
+    for (const controls of Object.values(componentTokenRegistry)) {
+      for (const { token } of controls) {
+        const value = session.draft.styles[mode][token];
+
+        if (value === undefined) {
+          delete styles[mode][token];
+        } else {
+          styles[mode][token] = value;
+        }
+      }
+    }
+  }
+
+  return {
+    ...result,
+    theme: { ...result.theme, styles },
+  };
 }
 
 export function captureProjectedSession(

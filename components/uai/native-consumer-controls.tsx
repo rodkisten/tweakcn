@@ -1,5 +1,7 @@
 "use client";
 
+import { resetEditorAppearance } from "@/components/theme-provider";
+
 import { consumers } from "@rodkisten/uai-tokens/contract";
 import type { Consumer } from "@rodkisten/uai-tokens/contract";
 import { Button } from "@/components/ui/button";
@@ -75,10 +77,10 @@ export function NativeConsumerControls() {
         </Button>
       )}
 
-      {view === "uai" && (
+      {view === "uai" && status && (
         <span
           role="status"
-          className="sr-only"
+          className="fixed inset-x-3 bottom-20 z-50 mx-auto max-w-sm rounded-md border bg-popover px-3 py-2 text-xs text-popover-foreground shadow-sm"
         >
           {status}
         </span>
@@ -97,6 +99,9 @@ export function NativeConsumerControls() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
+            <DropdownMenuItem onClick={resetEditorAppearance}>
+              Reset editor appearance
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={saveDraft}>
               Save local draft
             </DropdownMenuItem>

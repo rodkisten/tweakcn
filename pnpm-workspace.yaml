@@ -1,7 +1,7 @@
 minimumReleaseAgeExclude:
   - '@codemirror/view@6.44.5'
-  - '@rodkisten/uai-tokens@0.1.0 || 0.2.0'
-  - '@rodkisten/uai-ui@0.1.0 || 0.2.0'
+  - '@rodkisten/uai-tokens@0.1.0 || 0.2.0 || 0.2.2'
+  - '@rodkisten/uai-ui@0.1.0 || 0.2.0 || 0.2.2'
 allowBuilds:
   core-js: false
   esbuild: true

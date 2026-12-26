@@ -1,5 +1,8 @@
 "use client";
 
+import { componentTokenRegistry } from "@rodkisten/uai-tokens/component-tokens";
+import { validateTheme } from "@rodkisten/uai-tokens/contract";
+
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { readActiveConsumer, writeActiveConsumer } from "./active-consumer";
@@ -362,6 +365,42 @@ function useSessionController() {
 
   const changes = diffThemes(session.baseline, result.theme);
 
+  function setComponentToken(
+    token: (typeof componentTokenRegistry)[keyof typeof componentTokenRegistry][number]["token"],
+    value: string | undefined,
+  ) {
+    const key = engine.current;
+
+    if (key === undefined || requests.loading) return;
+
+    captureActive();
+
+    const current = getSession(key);
+    const mode = useEditorStore.getState().themeState.currentMode;
+    const draft = structuredClone(current.draft);
+
+    if (value === undefined) {
+      delete draft.styles[mode][token];
+    } else {
+      draft.styles[mode][token] = value;
+    }
+
+    try {
+      const validated = validateTheme(draft);
+
+      const saved = persist({
+        ...sessionsRef.current,
+        [key]: { ...current, draft: validated },
+      });
+
+      if (saved) {
+        setStatus(`${token}: ${value ?? "Inherited"}`);
+      }
+    } catch {
+      setStatus(`Invalid value for ${token}`);
+    }
+  }
+
   function saveDraft() {
     if (captureActive()) {
       setStatus("Draft saved locally");
@@ -551,6 +590,7 @@ async function publishCurrent() {
     session,
     result,
     changes,
+    setComponentToken,
     saveDraft,
     loadPublished,
     publishCurrent,

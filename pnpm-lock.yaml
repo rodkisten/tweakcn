@@ -62,10 +62,10 @@ importers:
         version: 0.34.5(zod@3.25.76)
       '@rodkisten/uai-tokens':
         specifier: latest
-        version: 0.2.0
+        version: 0.2.2
       '@rodkisten/uai-ui':
         specifier: latest
-        version: 0.2.0(@date-fns/tz@1.4.1)(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(date-fns@4.1.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 0.2.2(@date-fns/tz@1.4.1)(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(date-fns@4.1.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@tanstack/react-query':
         specifier: ^5.81.2
         version: 5.81.2(react@19.1.0)
@@ -3395,11 +3395,11 @@ packages:
     resolution: {integrity: sha512-C7c51Nn4yTxXFKvgh2txJFNweaVcfUPQxwEUFw4aWsCmfiBDJsTSwviIF8EcwjQ6k8bPyMWCl1vw4BdxE569Cg==}
     engines: {node: '>= 10'}
 
-  '@rodkisten/uai-tokens@0.2.0':
-    resolution: {integrity: sha512-xbyB5NVfQBy0HKZ9dDD9iRp+OLc2rOahZoJira8knnG37uD4iB3b60V96n2lEBUG7TrHKjarkkdGm+pHA/gdDw==, tarball: https://npm.pkg.github.com/download/@rodkisten/uai-tokens/0.2.0/32a2fa214b6e1c4016941bede5a129dc180f8db0}
+  '@rodkisten/uai-tokens@0.2.2':
+    resolution: {integrity: sha512-UbmoQHXM7pPFKGmk63CKT1sy9IWfh7OxrVfE541Jhe079jKgkkH5N73sHSDb1aBM1gc+FH04C5SV51VOTBX2iw==, tarball: https://npm.pkg.github.com/download/@rodkisten/uai-tokens/0.2.2/78c9c10ec6c215954d839b04c8eafd3607fa2826}
 
-  '@rodkisten/uai-ui@0.2.0':
-    resolution: {integrity: sha512-znsJKjjz3/H+lllwRPTpcIhHxynS1XfjgPcYgnj0z/gMO5h2gOjbOBxXGy7BUmTLD3r2a4NY0OZ3jKtEv0s2Hw==, tarball: https://npm.pkg.github.com/download/@rodkisten/uai-ui/0.2.0/1904b4546fb5e733df07838ec01bc3cb22ff4c36}
+  '@rodkisten/uai-ui@0.2.2':
+    resolution: {integrity: sha512-TBOTamTingj/TsfYxvYMkVfe2vWDLhsdq0sFbuc0N8zC9AGum2UzYadDEPn90J5VjPORShaDEOEgaeCK1iRDkA==, tarball: https://npm.pkg.github.com/download/@rodkisten/uai-ui/0.2.2/558d86c64fe5c634435bd2bf8a0d7ec37ed22d61}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -11537,9 +11537,9 @@ snapshots:
 
   '@resvg/resvg-wasm@2.4.0': {}
 
-  '@rodkisten/uai-tokens@0.2.0': {}
+  '@rodkisten/uai-tokens@0.2.2': {}
 
-  '@rodkisten/uai-ui@0.2.0(@date-fns/tz@1.4.1)(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(date-fns@4.1.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+  '@rodkisten/uai-ui@0.2.2(@date-fns/tz@1.4.1)(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(date-fns@4.1.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
     dependencies:
       '@base-ui/react': 1.10.0(@date-fns/tz@1.4.1)(@types/react@19.1.2)(date-fns@4.1.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@codemirror/autocomplete': 6.20.4
@@ -11554,7 +11554,7 @@ snapshots:
       '@codemirror/view': 6.44.5
       '@radix-ui/react-checkbox': 1.4.6(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       '@radix-ui/react-switch': 1.4.6(@types/react-dom@19.1.2(@types/react@19.1.2))(@types/react@19.1.2)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
-      '@rodkisten/uai-tokens': 0.2.0
+      '@rodkisten/uai-tokens': 0.2.2
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       cn: 0.5.2
