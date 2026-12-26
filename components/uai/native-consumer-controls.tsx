@@ -29,6 +29,8 @@ export function NativeConsumerControls() {
     loading,
     saveDraft,
     loadPublished,
+    publishCurrent,
+    status,
   } = useUaiSession();
 
   return (
@@ -60,6 +62,27 @@ export function NativeConsumerControls() {
           ))}
         </SelectContent>
       </Select>
+
+
+      {view === "uai" && (
+        <Button
+          size="sm"
+          disabled={!ready || loading}
+          onClick={publishCurrent}
+          title={status || "Publish theme"}
+        >
+          {loading ? "Working..." : "Publish theme"}
+        </Button>
+      )}
+
+      {view === "uai" && (
+        <span
+          role="status"
+          className="sr-only"
+        >
+          {status}
+        </span>
+      )}
 
       {view === "uai" && (
         <DropdownMenu>

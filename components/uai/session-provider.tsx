@@ -8,6 +8,7 @@ import type { UaiDensity } from "@rodkisten/uai-ui/provider";
 import { mergeEditorStyles } from "@rodkisten/uai-tokens/editor-bridge";
 import { diffThemes } from "@rodkisten/uai-tokens/diff";
 import { ThemeLoader } from "@rodkisten/uai-tokens/loader";
+import { publishSession } from "./publish-client";
 import { defaultThemeState } from "@/config/theme";
 import { useEditorStore } from "@/store/editor-store";
 import type { ThemeEditorState } from "@/types/editor";
@@ -399,6 +400,62 @@ function useSessionController() {
     });
   }
 
+
+async function publishCurrent() {
+    const key = engine.current;
+
+    if (key === undefined || requests.loading) return;
+
+    captureActive();
+
+    const submitted = structuredClone(getSession(key));
+    const request = ++requests.generation;
+
+    requests.loading = true;
+    setLoading(true);
+    setStatus(`Publishing ${key}...`);
+
+    try {
+      const published = await publishSession(submitted);
+
+      if (request !== requests.generation) return;
+
+      if (engine.current === key) {
+        captureActive();
+      }
+
+      const latest = getSession(key);
+
+      const saved = persist({
+        ...sessionsRef.current,
+        [key]: {
+          baseline: published,
+          draft: {
+            ...latest.draft,
+            version: published.version,
+          },
+        },
+      });
+
+      if (saved) {
+        setStatus(`Published ${key}@${published.version}`);
+      }
+    } catch (error) {
+      if (request === requests.generation) {
+        setStatus(
+          error instanceof Error
+            ? error.message
+            : "Publication failed",
+        );
+      }
+    } finally {
+      if (request === requests.generation) {
+        requests.loading = false;
+        setLoading(false);
+      }
+    }
+  }
+
   async function loadPublished() {
     const key = engine.current;
 
@@ -496,6 +553,7 @@ function useSessionController() {
     changes,
     saveDraft,
     loadPublished,
+    publishCurrent,
   };
 }
 
