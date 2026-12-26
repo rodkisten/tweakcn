@@ -1,4 +1,6 @@
+import { createUaiExportModel } from "@/components/uai/export-model";
 import { useMemo, useState } from "react";
+import { useOptionalUaiSession } from "@/components/uai/session-provider";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, Heart } from "lucide-react";
 import { ThemeEditorState } from "@/types/editor";
@@ -40,6 +42,14 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<string>("index.css");
   const posthog = usePostHog();
+  const uai = useOptionalUaiSession();
+  const uaiExports =
+    uai?.view === "uai"
+      ? createUaiExportModel(uai.session.baseline, uai.result.theme)
+      : null;
+
+  const uaiJson = uaiExports?.draft ?? null;
+
   const { handleSaveClick } = useDialogActions();
 
   const preset = useEditorStore((state) => state.themeState.preset);
@@ -47,17 +57,31 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
   const tailwindVersion = usePreferencesStore((state) => state.tailwindVersion);
   const packageManager = usePreferencesStore((state) => state.packageManager);
   const setColorFormat = usePreferencesStore((state) => state.setColorFormat);
-  const setTailwindVersion = usePreferencesStore((state) => state.setTailwindVersion);
-  const setPackageManager = usePreferencesStore((state) => state.setPackageManager);
+  const setTailwindVersion = usePreferencesStore(
+    (state) => state.setTailwindVersion,
+  );
+  const setPackageManager = usePreferencesStore(
+    (state) => state.setPackageManager,
+  );
   const hasUnsavedChanges = useEditorStore((state) => state.hasUnsavedChanges);
 
   const isSavedPreset = useThemePresetStore(
-    (state) => preset && state.getPreset(preset)?.source === "SAVED"
+    (state) => preset && state.getPreset(preset)?.source === "SAVED",
   );
-  const getAvailableColorFormats = usePreferencesStore((state) => state.getAvailableColorFormats);
+  const getAvailableColorFormats = usePreferencesStore(
+    (state) => state.getAvailableColorFormats,
+  );
 
-  const code = generateThemeCode(themeEditorState, colorFormat, tailwindVersion);
-  const configCode = generateTailwindConfigCode(themeEditorState, colorFormat, tailwindVersion);
+  const code = generateThemeCode(
+    themeEditorState,
+    colorFormat,
+    tailwindVersion,
+  );
+  const configCode = generateTailwindConfigCode(
+    themeEditorState,
+    colorFormat,
+    tailwindVersion,
+  );
   const layoutCode = generateLayoutCode(themeEditorState);
 
   const getRegistryCommand = (id: string, isSaved: boolean) => {
@@ -81,7 +105,9 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
 
   const copyRegistryCommand = async () => {
     try {
-      await navigator.clipboard.writeText(getRegistryCommand(registryId ?? "default", isRegistrySaved));
+      await navigator.clipboard.writeText(
+        getRegistryCommand(registryId ?? "default", isRegistrySaved),
+      );
       setRegistryCopied(true);
       setTimeout(() => setRegistryCopied(false), 2000);
       captureCopyEvent("COPY_REGISTRY_COMMAND");
@@ -115,7 +141,11 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
     return preset && preset !== "default" && !hasUnsavedChanges();
   }, [themeId, preset, hasUnsavedChanges]);
 
-  const PackageManagerHeader = ({ actionButton }: { actionButton: React.ReactNode }) => (
+  const PackageManagerHeader = ({
+    actionButton,
+  }: {
+    actionButton: React.ReactNode;
+  }) => (
     <div className="flex border-b">
       {(["pnpm", "npm", "yarn", "bun"] as const).map((pm) => (
         <button
@@ -149,9 +179,15 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
                   size="sm"
                   onClick={copyRegistryCommand}
                   className="ml-auto h-8"
-                  aria-label={registryCopied ? "Copied to clipboard" : "Copy to clipboard"}
+                  aria-label={
+                    registryCopied ? "Copied to clipboard" : "Copy to clipboard"
+                  }
                 >
-                  {registryCopied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                  {registryCopied ? (
+                    <Check className="size-4" />
+                  ) : (
+                    <Copy className="size-4" />
+                  )}
                 </Button>
               ) : (
                 <Button
@@ -171,7 +207,9 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             {showRegistryCommand ? (
               <ScrollArea className="w-full">
                 <div className="overflow-y-hidden pb-2 whitespace-nowrap">
-                  <code className="font-mono text-sm">{getRegistryCommand(registryId as string, isRegistrySaved)}</code>
+                  <code className="font-mono text-sm">
+                    {getRegistryCommand(registryId as string, isRegistrySaved)}
+                  </code>
                 </div>
                 <ScrollBar orientation="horizontal" />
               </ScrollArea>
@@ -204,7 +242,10 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
             <SelectItem value="4">Tailwind v4</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={colorFormat} onValueChange={(value: ColorFormat) => setColorFormat(value)}>
+        <Select
+          value={colorFormat}
+          onValueChange={(value: ColorFormat) => setColorFormat(value)}
+        >
           <SelectTrigger className="bg-muted/50 w-fit gap-1 border-none outline-hidden focus:border-none focus:ring-transparent">
             <SelectValue className="focus:ring-transparent" />
           </SelectTrigger>
@@ -225,17 +266,43 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
       >
         <div className="bg-muted/50 flex flex-none items-center justify-between border-b px-4 py-2">
           <TabsList className="h-8 bg-transparent p-0">
-            <TabsTrigger value="index.css" className="h-7 px-3 text-sm font-medium">
+            <TabsTrigger
+              value="index.css"
+              className="h-7 px-3 text-sm font-medium"
+            >
               index.css
             </TabsTrigger>
             {tailwindVersion === "3" && (
-              <TabsTrigger value="tailwind.config.ts" className="h-7 px-3 text-sm font-medium">
+              <TabsTrigger
+                value="tailwind.config.ts"
+                className="h-7 px-3 text-sm font-medium"
+              >
                 tailwind.config.ts
               </TabsTrigger>
             )}
-            <TabsTrigger value="layout.tsx" className="h-7 px-3 text-sm font-medium">
+            <TabsTrigger
+              value="layout.tsx"
+              className="h-7 px-3 text-sm font-medium"
+            >
               layout.tsx (Next.js)
             </TabsTrigger>
+
+            {uaiJson !== null && (
+              <TabsTrigger
+                value="uai.json"
+                className="h-7 px-3 text-sm font-medium"
+              >
+                UAI JSON
+              </TabsTrigger>
+            )}
+            {uaiExports && (
+              <>
+                <TabsTrigger value="release.json">Release</TabsTrigger>
+                <TabsTrigger value="distribution.json">
+                  Distribution
+                </TabsTrigger>
+              </>
+            )}
             <TabsIndicator className="bg-background rounded-sm" />
           </TabsList>
 
@@ -245,11 +312,17 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
               size="sm"
               onClick={() =>
                 copyToClipboard(
-                  activeTab === "index.css"
-                    ? code
-                    : activeTab === "layout.tsx"
-                      ? layoutCode
-                      : configCode
+                  activeTab === "release.json" && uaiExports
+                    ? uaiExports.release
+                    : activeTab === "distribution.json" && uaiExports
+                      ? uaiExports.distribution
+                      : activeTab === "uai.json" && uaiJson !== null
+                        ? uaiJson
+                        : activeTab === "index.css"
+                          ? code
+                          : activeTab === "layout.tsx"
+                            ? layoutCode
+                            : configCode,
                 )
               }
               className="h-8"
@@ -270,9 +343,55 @@ const CodePanel: React.FC<CodePanelProps> = ({ themeEditorState, themeId }) => {
           </div>
         </div>
 
+        {uaiJson !== null && (
+          <TabsContent value="uai.json" className="overflow-hidden">
+            <ScrollArea className="relative h-full">
+              <CodeBlock
+                code={uaiJson}
+                language="json"
+                className="h-full rounded-none border-0"
+              />
+              <ScrollBar orientation="horizontal" />
+              <ScrollBar orientation="vertical" />
+            </ScrollArea>
+          </TabsContent>
+        )}
+
+        {uaiExports && (
+          <>
+            <TabsContent value="release.json" className="overflow-hidden">
+              <ScrollArea className="relative h-full">
+                <CodeBlock
+                  code={uaiExports.release}
+                  language="json"
+                  className="h-full rounded-none border-0"
+                />
+                <ScrollBar orientation="horizontal" />
+                <ScrollBar orientation="vertical" />
+              </ScrollArea>
+            </TabsContent>
+
+            <TabsContent value="distribution.json" className="overflow-hidden">
+              <ScrollArea className="relative h-full">
+                <CodeBlock
+                  code={uaiExports.distribution}
+                  language="json"
+                  className="h-full rounded-none border-0"
+                />
+                <ScrollBar orientation="horizontal" />
+                <ScrollBar orientation="vertical" />
+              </ScrollArea>
+            </TabsContent>
+          </>
+        )}
+
         <TabsContent value="index.css" className="overflow-hidden">
           <ScrollArea className="relative h-full">
-            <CodeBlock code={code} language="css" className="h-full rounded-none border-0" />
+            <CodeBlock
+              code={code}
+              language="css"
+              className="h-full rounded-none border-0"
+            />
             <ScrollBar orientation="horizontal" />
             <ScrollBar orientation="vertical" />
           </ScrollArea>

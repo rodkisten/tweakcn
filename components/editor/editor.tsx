@@ -1,6 +1,14 @@
 "use client";
+import {
+  UaiSessionProvider,
+  useUaiSession,
+} from "@/components/uai/session-provider";
 
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DialogActionsProvider } from "@/hooks/use-dialog-actions";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -26,10 +34,11 @@ const isThemeStyles = (styles: unknown): styles is ThemeStyles => {
   );
 };
 
-const Editor: React.FC<EditorProps> = ({ themePromise }) => {
+const EditorLayout: React.FC<EditorProps> = ({ themePromise }) => {
   const themeState = useEditorStore((state) => state.themeState);
   const setThemeState = useEditorStore((state) => state.setThemeState);
   const isMobile = useIsMobile();
+  const uaiSession = useUaiSession();
 
   const initialTheme = themePromise ? use(themePromise) : null;
 
@@ -38,11 +47,15 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
       const prev = useEditorStore.getState().themeState;
       setThemeState({ ...prev, styles: newStyles });
     },
-    [setThemeState]
+    [setThemeState],
   );
 
   useEffect(() => {
-    if (initialTheme && isThemeStyles(initialTheme.styles)) {
+    if (
+      uaiSession.view === "native" &&
+      initialTheme &&
+      isThemeStyles(initialTheme.styles)
+    ) {
       const prev = useEditorStore.getState().themeState;
       setThemeState({
         ...prev,
@@ -78,7 +91,10 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
                   Preview
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="controls" className="mt-0 h-[calc(100%-2.5rem)]">
+              <TabsContent
+                value="controls"
+                className="mt-0 h-[calc(100%-2.5rem)]"
+              >
                 <div className="flex h-full flex-col">
                   <ThemeControlPanel
                     styles={styles}
@@ -87,10 +103,16 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
                   />
                 </div>
               </TabsContent>
-              <TabsContent value="preview" className="mt-0 h-[calc(100%-2.5rem)]">
+              <TabsContent
+                value="preview"
+                className="mt-0 h-[calc(100%-2.5rem)]"
+              >
                 <div className="flex h-full flex-col">
                   <ActionBar />
-                  <ThemePreviewPanel styles={styles} currentMode={themeState.currentMode} />
+                  <ThemePreviewPanel
+                    styles={styles}
+                    currentMode={themeState.currentMode}
+                  />
                 </div>
               </TabsContent>
             </Tabs>
@@ -125,7 +147,10 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
               <div className="flex h-full flex-col">
                 <div className="flex min-h-0 flex-1 flex-col">
                   <ActionBar />
-                  <ThemePreviewPanel styles={styles} currentMode={themeState.currentMode} />
+                  <ThemePreviewPanel
+                    styles={styles}
+                    currentMode={themeState.currentMode}
+                  />
                 </div>
               </div>
             </ResizablePanel>
@@ -135,5 +160,11 @@ const Editor: React.FC<EditorProps> = ({ themePromise }) => {
     </DialogActionsProvider>
   );
 };
+
+const Editor: React.FC<EditorProps> = (props) => (
+  <UaiSessionProvider>
+    <EditorLayout {...props} />
+  </UaiSessionProvider>
+);
 
 export default Editor;

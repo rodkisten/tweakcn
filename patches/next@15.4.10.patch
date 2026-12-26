@@ -1,0 +1,25 @@
+diff --git a/dist/lib/has-necessary-dependencies.js b/dist/lib/has-necessary-dependencies.js
+index 47729e6f3acf5e0abbcccc91d236c680fadcee3a..6b2a9a4dbc2703f68fea8369346c5c6c954edbe4 100644
+--- a/dist/lib/has-necessary-dependencies.js
++++ b/dist/lib/has-necessary-dependencies.js
+@@ -16,7 +16,19 @@ async function hasNecessaryDependencies(baseDir, requiredPackages) {
+     const missingPackages = [];
+     await Promise.all(requiredPackages.map(async (p)=>{
+         try {
+-            const pkgPath = await _fs.promises.realpath((0, _resolvefrom.resolveFrom)(baseDir, `${p.pkg}/package.json`));
++            const pkgPath = (
++  p.pkg === "typescript"
++    ? await _fs.promises.realpath(
++        require.resolve("typescript/package.json")
++      )
++    : (
++  p.pkg === "typescript"
++    ? await _fs.promises.realpath(
++        require.resolve("typescript/package.json")
++      )
++    : await _fs.promises.realpath((0, _resolvefrom.resolveFrom)(baseDir, `${p.pkg}/package.json`))
++)
++);
+             const pkgDir = (0, _path.dirname)(pkgPath);
+             if (p.exportsRestrict) {
+                 const fileNameToVerify = (0, _path.relative)(p.pkg, p.file);

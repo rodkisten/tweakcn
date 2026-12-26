@@ -1,22 +1,23 @@
+import { themeKeys } from "./theme-cache-keys";
+import { authClient } from "@/lib/auth-client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getThemes, getTheme } from "@/actions/themes";
 import { Theme } from "@/types/theme";
 
 export type ThemeWithPublished = Awaited<ReturnType<typeof getThemes>>[number];
 
-export const themeKeys = {
-  all: ["themes"] as const,
-  lists: () => [...themeKeys.all, "list"] as const,
-  list: (filters: Record<string, any>) => [...themeKeys.lists(), { filters }] as const,
-  details: () => [...themeKeys.all, "detail"] as const,
-  detail: (id: string) => [...themeKeys.details(), { id }] as const,
-};
+export { themeKeys } from "./theme-cache-keys";
 
 export function useThemesData(initialData?: ThemeWithPublished[]) {
+  // UAI_AUTH_SCOPED_QUERY
+  const { data: session, isPending } = authClient.useSession();
+  const userId = isPending ? undefined : session?.user?.id;
+
   return useQuery({
-    queryKey: themeKeys.lists(),
+    queryKey: themeKeys.accountList(userId ?? null),
+    enabled: Boolean(userId),
     queryFn: getThemes,
-    initialData,
+    initialData: userId ? initialData?.filter((theme) => theme.userId === userId) : undefined,
     staleTime: 1000 * 60 * 5, // 5 minutes
   });
 }

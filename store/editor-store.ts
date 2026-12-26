@@ -1,3 +1,4 @@
+import { nativeStorageState } from "@/components/uai/native-storage";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { ThemeEditorState } from "@/types/editor";
@@ -56,6 +57,13 @@ export const useEditorStore = create<EditorStore>()(
           set({ themeState: newState });
           return;
         }
+        // UAI_HISTORY_REDO_BOUNDARY
+        if (isDeepEqual(oldThemeState, newState)) {
+          return;
+        }
+
+        const hadFuture = currentFuture.length > 0;
+        currentFuture = [];
 
         const currentTime = Date.now();
 
@@ -65,6 +73,7 @@ export const useEditorStore = create<EditorStore>()(
           currentHistory.length > 0 ? currentHistory[currentHistory.length - 1] : null;
 
         if (
+          hadFuture ||
           !lastHistoryEntry ||
           currentTime - lastHistoryEntry.timestamp >= HISTORY_OVERRIDE_THRESHOLD_MS
         ) {
@@ -97,7 +106,7 @@ export const useEditorStore = create<EditorStore>()(
         };
 
         const newHistoryEntry = { state: currentThemeState, timestamp: currentTime };
-        let updatedHistory = [...oldHistory, newHistoryEntry];
+        const updatedHistory = [...oldHistory, newHistoryEntry];
         if (updatedHistory.length > MAX_HISTORY_COUNT) {
           updatedHistory.shift();
         }
@@ -120,7 +129,7 @@ export const useEditorStore = create<EditorStore>()(
           const currentTime = Date.now();
 
           const newHistoryEntry = { state: oldThemeState, timestamp: currentTime };
-          let updatedHistory = [...oldHistory, newHistoryEntry];
+          const updatedHistory = [...oldHistory, newHistoryEntry];
           if (updatedHistory.length > MAX_HISTORY_COUNT) {
             updatedHistory.shift();
           }
@@ -147,7 +156,7 @@ export const useEditorStore = create<EditorStore>()(
         const stylesChanged = !isDeepEqual(themeState.styles, presetThemeStyles);
         const hslChanged = !isDeepEqual(
           themeState.hslAdjustments,
-          defaultThemeState.hslAdjustments
+          defaultThemeState.hslAdjustments,
         );
         return stylesChanged || hslChanged;
       },
@@ -206,7 +215,7 @@ export const useEditorStore = create<EditorStore>()(
         const currentThemeState = get().themeState;
 
         const newHistoryEntry = { state: currentThemeState, timestamp: Date.now() };
-        let updatedHistory = [...history, newHistoryEntry];
+        const updatedHistory = [...history, newHistoryEntry];
         if (updatedHistory.length > MAX_HISTORY_COUNT) {
           updatedHistory.shift();
         }
@@ -225,7 +234,9 @@ export const useEditorStore = create<EditorStore>()(
       canRedo: () => get().future.length > 0,
     }),
     {
+      partialize: (state) => nativeStorageState(state),
+
       name: "editor-storage",
-    }
-  )
+    },
+  ),
 );

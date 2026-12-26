@@ -1,1 +1,30 @@
-npm run lint
+set -eu
+
+node --input-type=module <<'JS'
+import { execFileSync, spawnSync } from "node:child_process";
+
+const files = execFileSync(
+  "git",
+  ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
+  { encoding: "utf8" },
+)
+  .split("\0")
+  .filter((file) => /\.(?:[cm]?[jt]s|[jt]sx)$/.test(file))
+  .filter((file) => !file.endsWith(".min.js"));
+
+if (files.length === 0) {
+  console.log("Staged lint: no applicable files");
+  process.exit(0);
+}
+
+const result = spawnSync(
+  process.execPath,
+  [
+    "tooling/eslint-compat/node_modules/eslint/bin/eslint.js",
+    ...files,
+  ],
+  { stdio: "inherit" },
+);
+
+process.exit(result.status ?? 1);
+JS

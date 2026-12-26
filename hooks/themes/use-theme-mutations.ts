@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createTheme, updateTheme, deleteTheme } from "@/actions/themes";
-import { themeKeys } from "./use-themes-data";
+import { themeKeys } from "./theme-cache-keys";
+import { authClient } from "@/lib/auth-client";
+import { useRef } from "react";
 import { ThemeStyles, Theme } from "@/types/theme";
 import { toast } from "@/components/ui/use-toast";
 import { useThemePresetStore } from "@/store/theme-preset-store";
@@ -9,6 +11,30 @@ import { useRouter } from "next/navigation";
 import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
 import { MAX_FREE_THEMES } from "@/lib/constants";
 import { ErrorCode } from "@/types/errors";
+
+// UAI_ACCOUNT_CACHE_V2
+function useMutationAccount() {
+  const { data: session, isPending } = authClient.useSession();
+  const userId = isPending ? null : (session?.user?.id ?? null);
+  const current = useRef(userId);
+  current.current = userId;
+
+  return {
+    userId,
+    isCurrent: (owner: string | null) =>
+      owner !== null &&
+      current.current === owner &&
+      useThemePresetStore.getState().savedOwner === owner,
+  };
+}
+
+function requireAccount(userId: string | null): string {
+  if (userId) return userId;
+
+  const error = new Error("Please sign in to continue.");
+  error.name = "UnauthorizedError";
+  throw error;
+}
 
 function handleMutationError(error: Error, operation: string) {
   console.error(`Theme ${operation} error:`, error);
@@ -51,11 +77,13 @@ function handleMutationError(error: Error, operation: string) {
 
 export function useCreateTheme() {
   const queryClient = useQueryClient();
+  const account = useMutationAccount();
   const { registerPreset } = useThemePresetStore();
   const { openGetProDialog } = useGetProDialogStore();
 
   return useMutation({
     mutationFn: async (data: { name: string; styles: ThemeStyles }) => {
+      requireAccount(account.userId);
       const result = await createTheme(data);
 
       // Handle theme limit error explicitly (returns ActionResult, not thrown)
@@ -74,10 +102,16 @@ export function useCreateTheme() {
 
       return result.data;
     },
-    onSuccess: (data) => {
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
+    onMutate: () => ({
+      owner: requireAccount(account.userId),
+    }),
+    onSuccess: (data, _variables, context) => {
+      if (!context?.owner) return;
+      queryClient.setQueryData(themeKeys.accountList(context.owner), (old: Theme[] | undefined) => {
         return old ? [...old, data] : [data];
       });
+
+      if (!account.isCurrent(context.owner)) return;
 
       registerPreset(data.id, {
         label: data.name,
@@ -98,26 +132,37 @@ export function useCreateTheme() {
       }
       handleMutationError(error as Error, "create");
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+    onSettled: (_data, _error, _variables, context) => {
+      if (!context?.owner) return;
+      queryClient.invalidateQueries({
+        queryKey: themeKeys.accountList(context.owner),
+      });
     },
   });
 }
 
 export function useUpdateTheme() {
   const queryClient = useQueryClient();
+  const account = useMutationAccount();
   const { updatePreset } = useThemePresetStore();
 
   return useMutation({
-    mutationFn: (data: { id: string; name?: string; styles?: ThemeStyles }) => updateTheme(data),
+    mutationFn: (data: { id: string; name?: string; styles?: ThemeStyles }) => {
+      requireAccount(account.userId);
+      return updateTheme(data);
+    },
     onMutate: async (updatedTheme) => {
-      await queryClient.cancelQueries({ queryKey: themeKeys.lists() });
-      await queryClient.cancelQueries({ queryKey: themeKeys.detail(updatedTheme.id) });
+      const owner = requireAccount(account.userId);
+      const listKey = themeKeys.accountList(owner);
+      await queryClient.cancelQueries({ queryKey: listKey });
+      await queryClient.cancelQueries({
+        queryKey: themeKeys.detail(updatedTheme.id),
+      });
 
-      const previousThemes = queryClient.getQueryData(themeKeys.lists());
+      const previousThemes = queryClient.getQueryData(listKey);
       const previousTheme = queryClient.getQueryData(themeKeys.detail(updatedTheme.id));
 
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
+      queryClient.setQueryData(listKey, (old: Theme[] | undefined) => {
         if (!old) return [];
         return old.map((theme) =>
           theme.id === updatedTheme.id
@@ -127,18 +172,26 @@ export function useUpdateTheme() {
                 ...(updatedTheme.styles && { styles: updatedTheme.styles }),
                 updatedAt: new Date(),
               }
-            : theme
+            : theme,
         );
       });
 
-      return { previousThemes, previousTheme };
+      return {
+        owner,
+        listKey,
+        previousThemes,
+        previousTheme,
+      };
     },
-    onSuccess: (data) => {
+    onSuccess: (data, _variables, context) => {
+      if (!context?.owner) return;
       queryClient.setQueryData(themeKeys.detail(data.id), data);
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
+      queryClient.setQueryData(context.listKey, (old: Theme[] | undefined) => {
         if (!old) return [data];
         return old.map((theme) => (theme.id === data.id ? data : theme));
       });
+
+      if (!account.isCurrent(context.owner)) return;
 
       updatePreset(data.id, {
         label: data.name,
@@ -153,39 +206,50 @@ export function useUpdateTheme() {
       });
     },
     onError: (error, variables, context) => {
-      if (context?.previousThemes) {
-        queryClient.setQueryData(themeKeys.lists(), context.previousThemes);
+      if (context?.previousThemes !== undefined) {
+        queryClient.setQueryData(context.listKey, context.previousThemes);
       }
       if (context?.previousTheme) {
         queryClient.setQueryData(themeKeys.detail(variables.id), context.previousTheme);
       }
       handleMutationError(error as Error, "update");
     },
-    onSettled: (data, error, variables) => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: themeKeys.detail(variables.id) });
+    onSettled: (_data, _error, variables, context) => {
+      if (!context?.owner) return;
+      queryClient.invalidateQueries({ queryKey: context.listKey });
+      queryClient.invalidateQueries({
+        queryKey: themeKeys.detail(variables.id),
+      });
     },
   });
 }
 
 export function useDeleteTheme() {
   const queryClient = useQueryClient();
+  const account = useMutationAccount();
   const { unregisterPreset } = useThemePresetStore();
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (themeId: string) => deleteTheme(themeId),
+    mutationFn: (themeId: string) => {
+      requireAccount(account.userId);
+      return deleteTheme(themeId);
+    },
     onMutate: async (themeId) => {
-      await queryClient.cancelQueries({ queryKey: themeKeys.lists() });
-      const previousThemes = queryClient.getQueryData(themeKeys.lists());
+      const owner = requireAccount(account.userId);
+      const listKey = themeKeys.accountList(owner);
+      await queryClient.cancelQueries({ queryKey: listKey });
+      const previousThemes = queryClient.getQueryData(listKey);
 
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
+      queryClient.setQueryData(listKey, (old: Theme[] | undefined) => {
         return old ? old.filter((theme) => theme.id !== themeId) : [];
       });
 
-      return { previousThemes, themeId };
+      return { owner, listKey, previousThemes, themeId };
     },
-    onSuccess: (data, themeId) => {
+    onSuccess: (data, themeId, context) => {
+      if (!context?.owner) return;
+      if (!account.isCurrent(context.owner)) return;
       unregisterPreset(themeId);
       queryClient.removeQueries({ queryKey: themeKeys.detail(themeId) });
 
@@ -196,13 +260,14 @@ export function useDeleteTheme() {
       router.refresh();
     },
     onError: (error, _themeId, context) => {
-      if (context?.previousThemes) {
-        queryClient.setQueryData(themeKeys.lists(), context.previousThemes);
+      if (context?.previousThemes !== undefined) {
+        queryClient.setQueryData(context.listKey, context.previousThemes);
       }
       handleMutationError(error as Error, "delete");
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
+    onSettled: (_data, _error, _variables, context) => {
+      if (!context?.owner) return;
+      queryClient.invalidateQueries({ queryKey: context.listKey });
     },
   });
 }

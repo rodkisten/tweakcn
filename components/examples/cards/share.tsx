@@ -2,7 +2,13 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -18,22 +24,22 @@ const people = [
   {
     name: "Olivia Martin",
     email: "m@example.com",
-    avatar: "/avatars/03.png",
+    avatar: "/examples/avatars/person-3.webp",
   },
   {
     name: "Isabella Nguyen",
     email: "b@example.com",
-    avatar: "/avatars/04.png",
+    avatar: "/examples/avatars/person-4.webp",
   },
   {
     name: "Sofia Davis",
     email: "p@example.com",
-    avatar: "/avatars/05.png",
+    avatar: "/examples/avatars/person-5.webp",
   },
   {
     name: "Ethan Thompson",
     email: "e@example.com",
-    avatar: "/avatars/01.png",
+    avatar: "/examples/avatars/person-1.webp",
   },
 ];
 export function CardsShare() {
@@ -41,14 +47,21 @@ export function CardsShare() {
     <Card>
       <CardHeader>
         <CardTitle>Share this document</CardTitle>
-        <CardDescription>Anyone with the link can view this document.</CardDescription>
+        <CardDescription>
+          Anyone with the link can view this document.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2">
           <Label htmlFor="link" className="sr-only">
             Link
           </Label>
-          <Input id="link" value="http://example.com/link/to/document" className="h-8" readOnly />
+          <Input
+            id="link"
+            value="http://example.com/link/to/document"
+            className="h-8"
+            readOnly
+          />
           <Button size="sm" variant="outline" className="shadow-none">
             Copy Link
           </Button>
@@ -58,15 +71,22 @@ export function CardsShare() {
           <div className="text-sm font-medium">People with access</div>
           <div className="grid gap-6">
             {people.map((person) => (
-              <div key={person.email} className="flex items-center justify-between gap-4">
+              <div
+                key={person.email}
+                className="flex items-center justify-between gap-4"
+              >
                 <div className="flex items-center gap-4">
                   <Avatar>
                     <AvatarImage src={person.avatar} alt="Image" />
                     <AvatarFallback>{person.name.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <div>
-                    <p className="text-sm leading-none font-medium">{person.name}</p>
-                    <p className="text-muted-foreground text-sm">{person.email}</p>
+                    <p className="text-sm leading-none font-medium">
+                      {person.name}
+                    </p>
+                    <p className="text-muted-foreground text-sm">
+                      {person.email}
+                    </p>
                   </div>
                 </div>
                 <Select defaultValue="edit">

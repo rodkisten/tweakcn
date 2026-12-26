@@ -1,11 +1,19 @@
+import { useOptionalUaiSession } from "@/components/uai/session-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { authClient } from "@/lib/auth-client";
+import { useThemesData } from "@/hooks/themes";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "@/store/editor-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
@@ -134,7 +142,7 @@ const ThemePresetCycleControls: React.FC<ThemePresetCycleControlsProps> = ({
   const currentIndex =
     useMemo(
       () => filteredPresets.indexOf(currentPresetName || "default"),
-      [filteredPresets, currentPresetName]
+      [filteredPresets, currentPresetName],
     ) ?? 0;
 
   const cycleTheme = useCallback(
@@ -145,7 +153,7 @@ const ThemePresetCycleControls: React.FC<ThemePresetCycleControlsProps> = ({
           : (currentIndex - 1 + filteredPresets.length) % filteredPresets.length;
       applyThemePreset(filteredPresets[newIndex]);
     },
-    [currentIndex, filteredPresets, applyThemePreset]
+    [currentIndex, filteredPresets, applyThemePreset],
   );
   return (
     <>
@@ -177,6 +185,8 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
   className,
   ...props
 }) => {
+  const uaiSession = useOptionalUaiSession();
+
   const themeState = useEditorStore((store) => store.themeState);
   const applyThemePreset = useEditorStore((store) => store.applyThemePreset);
   const hasUnsavedChanges = useEditorStore((store) => store.hasUnsavedChanges);
@@ -184,26 +194,42 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
   const mode = themeState.currentMode;
 
   const presets = useThemePresetStore((store) => store.getAllPresets());
-  const loadSavedPresets = useThemePresetStore((store) => store.loadSavedPresets);
-  const unloadSavedPresets = useThemePresetStore((store) => store.unloadSavedPresets);
+  const setSavedOwner = useThemePresetStore((store) => store.setSavedOwner);
+  const syncSavedPresets = useThemePresetStore((store) => store.syncSavedPresets);
 
   const [search, setSearch] = useState("");
 
-  const { data: session } = authClient.useSession();
+  // UAI_PRESET_QUERY_PROJECTION
+  const { data: session, isPending } = authClient.useSession();
+  const owner = isPending ? null : (session?.user?.id ?? null);
+  const { data: savedThemes } = useThemesData();
 
   useEffect(() => {
-    if (session?.user) {
-      loadSavedPresets();
-    } else {
-      unloadSavedPresets();
-    }
-  }, [loadSavedPresets, unloadSavedPresets, session?.user]);
+    setSavedOwner(owner);
+
+    if (!owner || !savedThemes) return;
+
+    const saved = Object.fromEntries(
+      savedThemes
+        .filter((theme) => theme.userId === owner)
+        .map((theme) => [
+          theme.id,
+          {
+            label: theme.name,
+            styles: theme.styles,
+            source: "SAVED" as const,
+          },
+        ]),
+    );
+
+    syncSavedPresets(owner, saved);
+  }, [owner, savedThemes, setSavedOwner, syncSavedPresets]);
 
   const isSavedTheme = useCallback(
     (presetId: string) => {
       return presets[presetId]?.source === "SAVED";
     },
-    [presets]
+    [presets],
   );
 
   const presetNames = useMemo(() => ["default", ...Object.keys(presets)], [presets]);
@@ -214,11 +240,11 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
       search.trim() === ""
         ? presetNames
         : presetNames.filter((name) => {
-          if (name === "default") {
-            return "default".toLowerCase().includes(search.toLowerCase());
-          }
-          return presets[name]?.label?.toLowerCase().includes(search.toLowerCase());
-        });
+            if (name === "default") {
+              return "default".toLowerCase().includes(search.toLowerCase());
+            }
+            return presets[name]?.label?.toLowerCase().includes(search.toLowerCase());
+          });
 
     // Separate saved and default themes
     const savedThemesList = filteredList.filter((name) => name !== "default" && isSavedTheme(name));
@@ -278,9 +304,7 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
                   </div>
                 )}
               <span className="truncate text-left font-medium capitalize">
-                {presets[currentPresetName || "default"]?.label ||
-                  currentPresetName ||
-                  "default"}
+                {presets[currentPresetName || "default"]?.label || currentPresetName || "default"}
                 {hasUnsavedChanges() && "*"}
               </span>
             </div>
@@ -309,6 +333,32 @@ const ThemePresetSelect: React.FC<ThemePresetSelectProps> = ({
             </div>
             <Separator />
             <CommandList className="max-h-[500px]">
+              {uaiSession && (
+                <CommandGroup heading="UAI consumers">
+                  {(["mosaico", "x3", "jardim", "orb", "userscripts", "ladle"] as const).map(
+                    (consumer) => (
+                      <CommandItem
+                        key={consumer}
+                        value={`uai-consumer-${consumer}`}
+                        disabled={!uaiSession.ready || uaiSession.loading}
+                        onSelect={() => uaiSession.activate(consumer)}
+                      >
+                        <span className="capitalize">{consumer}</span>
+                        {uaiSession.view === "uai" && uaiSession.consumer === consumer && (
+                          <span className="ml-auto text-xs text-muted-foreground">Active</span>
+                        )}
+                      </CommandItem>
+                    ),
+                  )}
+                  <CommandItem
+                    value="uai-native-editor"
+                    onSelect={() => uaiSession.changeView("native")}
+                  >
+                    Tweakcn native editor
+                  </CommandItem>
+                </CommandGroup>
+              )}
+
               <CommandEmpty>No themes found.</CommandEmpty>
 
               {/* Saved Themes Group */}

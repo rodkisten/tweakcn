@@ -1,0 +1,8 @@
+{
+  "name": "Tweakcn",
+  "short_name": "Tweakcn",
+  "start_url": "/editor/theme",
+  "scope": "/",
+  "display": "browser",
+  "icons": []
+}

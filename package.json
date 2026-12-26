@@ -4,14 +4,19 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "node tooling/eslint-compat/node_modules/eslint/bin/eslint.js .",
     "generate-theme-registry": "tsx scripts/generate-theme-registry.ts && tsx scripts/generate-registry.ts",
     "minify-live-preview": "pnpm dlx terser public/live-preview.js -o public/live-preview.min.js -c -m",
     "prebuild": "pnpm generate-theme-registry",
     "postbuild": "pnpm minify-live-preview",
-    "prepare": "husky"
+    "prepare": "husky",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test:dependency-contracts": "node --test --test-reporter=tap tooling/dependency-contracts/*.test.mjs",
+    "test:uai": "tsx --test components/uai/*.test.ts",
+    "typecheck:incremental": "tsc --noEmit",
+    "build:turbopack": "next build --turbopack"
   },
   "dependencies": {
     "@ai-sdk/google": "^2.0.11",
@@ -28,6 +33,8 @@
     "@polar-sh/checkout": "^0.1.11",
     "@polar-sh/nextjs": "^0.4.3",
     "@polar-sh/sdk": "^0.34.5",
+    "@rodkisten/uai-tokens": "0.2.0",
+    "@rodkisten/uai-ui": "0.2.0",
     "@tanstack/react-query": "^5.81.2",
     "@tanstack/react-query-devtools": "^5.81.2",
     "@tanstack/react-table": "^8.21.3",
@@ -87,7 +94,6 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
     "@ngard/tiny-isequal": "^1.1.0",
     "@svgr/webpack": "^8.1.0",
     "@tailwindcss/postcss": "^4",
@@ -99,8 +105,6 @@
     "@types/react-dom": "^19",
     "@types/react-syntax-highlighter": "^15.5.13",
     "drizzle-kit": "^0.31.0",
-    "eslint": "^9",
-    "eslint-config-next": "15.4.10",
     "husky": "^9.1.7",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.11",
@@ -108,7 +112,6 @@
     "tailwindcss": "^4",
     "tsx": "^4.19.3",
     "tw-animate-css": "^1.2.5",
-    "typescript": "^5",
-    "typescript-eslint": "^8.54.0"
+    "typescript": "7.1.2"
   }
 }

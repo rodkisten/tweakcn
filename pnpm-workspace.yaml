@@ -1,0 +1,21 @@
+minimumReleaseAgeExclude:
+  - '@codemirror/view@6.44.5'
+  - '@rodkisten/uai-tokens@0.1.0 || 0.2.0'
+  - '@rodkisten/uai-ui@0.1.0 || 0.2.0'
+allowBuilds:
+  core-js: false
+  esbuild: true
+  msw: true
+  sharp: true
+overrides:
+  next>typescript: 5.9.3
+  "@codemirror/view": 6.44.5
+  "@codemirror/state": 6.7.6
+packageExtensions:
+  next@15.4.10:
+    dependencies:
+      typescript: 5.9.3
+packages:
+  - tooling/eslint-compat
+patchedDependencies:
+  next@15.4.10: patches/next@15.4.10.patch

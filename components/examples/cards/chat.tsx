@@ -4,7 +4,12 @@ import * as React from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
 import {
   Command,
   CommandEmpty,
@@ -22,7 +27,12 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/revola";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { ArrowUpIcon, CheckIcon, PlusIcon } from "lucide-react";
 
@@ -30,27 +40,27 @@ const users = [
   {
     name: "Olivia Martin",
     email: "m@example.com",
-    avatar: "/avatars/01.png",
+    avatar: "/examples/avatars/person-1.webp",
   },
   {
     name: "Isabella Nguyen",
     email: "isabella.nguyen@email.com",
-    avatar: "/avatars/03.png",
+    avatar: "/examples/avatars/person-3.webp",
   },
   {
     name: "Emma Wilson",
     email: "emma@example.com",
-    avatar: "/avatars/05.png",
+    avatar: "/examples/avatars/person-5.webp",
   },
   {
     name: "Jackson Lee",
     email: "lee@example.com",
-    avatar: "/avatars/02.png",
+    avatar: "/examples/avatars/person-2.webp",
   },
   {
     name: "William Kim",
     email: "will@email.com",
-    avatar: "/avatars/04.png",
+    avatar: "/examples/avatars/person-4.webp",
   },
 ] as const;
 
@@ -87,7 +97,7 @@ export function CardsChat() {
         <CardHeader className="flex flex-row items-center">
           <div className="flex items-center gap-4">
             <Avatar className="border">
-              <AvatarImage src="/avatars/01.png" alt="Image" />
+              <AvatarImage src="/examples/avatars/person-1.webp" alt="Image" />
               <AvatarFallback>S</AvatarFallback>
             </Avatar>
             <div className="flex flex-col gap-0.5">
@@ -121,7 +131,7 @@ export function CardsChat() {
                   "flex w-max max-w-[75%] flex-col gap-2 rounded-lg px-3 py-2 text-sm",
                   message.role === "user"
                     ? "bg-primary text-primary-foreground ml-auto"
-                    : "bg-muted"
+                    : "bg-muted",
                 )}
               >
                 {message.content}
@@ -170,7 +180,8 @@ export function CardsChat() {
           <ResponsiveDialogHeader className="p-4 pt-0 sm:pt-5">
             <ResponsiveDialogTitle>New message</ResponsiveDialogTitle>
             <ResponsiveDialogDescription>
-              Invite a user to this thread. This will create a new group message.
+              Invite a user to this thread. This will create a new group
+              message.
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
 
@@ -187,11 +198,15 @@ export function CardsChat() {
                     onSelect={() => {
                       if (selectedUsers.includes(user)) {
                         return setSelectedUsers(
-                          selectedUsers.filter((selectedUser) => selectedUser !== user)
+                          selectedUsers.filter(
+                            (selectedUser) => selectedUser !== user,
+                          ),
                         );
                       }
                       return setSelectedUsers(
-                        [...users].filter((u) => [...selectedUsers, user].includes(u))
+                        [...users].filter((u) =>
+                          [...selectedUsers, user].includes(u),
+                        ),
                       );
                     }}
                   >
@@ -200,8 +215,12 @@ export function CardsChat() {
                       <AvatarFallback>{user.name[0]}</AvatarFallback>
                     </Avatar>
                     <div className="ml-2">
-                      <p className="text-sm leading-none font-medium">{user.name}</p>
-                      <p className="text-muted-foreground text-sm">{user.email}</p>
+                      <p className="text-sm leading-none font-medium">
+                        {user.name}
+                      </p>
+                      <p className="text-muted-foreground text-sm">
+                        {user.email}
+                      </p>
                     </div>
                     {selectedUsers.includes(user) ? (
                       <CheckIcon className="text-primary ml-auto flex size-4" />
@@ -216,14 +235,19 @@ export function CardsChat() {
             {selectedUsers.length > 0 ? (
               <div className="flex -space-x-2 overflow-hidden">
                 {selectedUsers.map((user) => (
-                  <Avatar key={user.email} className="inline-block size-7.5 border">
+                  <Avatar
+                    key={user.email}
+                    className="inline-block size-7.5 border"
+                  >
                     <AvatarImage src={user.avatar} />
                     <AvatarFallback>{user.name[0]}</AvatarFallback>
                   </Avatar>
                 ))}
               </div>
             ) : (
-              <p className="text-muted-foreground text-sm">Select users to add to this thread.</p>
+              <p className="text-muted-foreground text-sm">
+                Select users to add to this thread.
+              </p>
             )}
             <Button
               onClick={() => {

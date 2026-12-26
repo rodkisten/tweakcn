@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect } from "react";
 import { useEditorStore } from "../store/editor-store";
 import { applyThemeToElement } from "@/utils/apply-theme";
+import { resolveShellTheme } from "@/components/uai/native-storage";
 import { useThemePresetFromUrl } from "@/hooks/use-theme-preset-from-url";
 
 type Theme = "dark" | "light";
@@ -38,7 +39,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     const root = document.documentElement;
     if (!root) return;
 
-    applyThemeToElement(themeState, root);
+    applyThemeToElement(resolveShellTheme(themeState), root);
   }, [themeState]);
 
   const handleThemeChange = (newMode: Theme) => {
@@ -49,9 +50,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
     const root = document.documentElement;
     const newMode = themeState.currentMode === "light" ? "dark" : "light";
 
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (!document.startViewTransition || prefersReducedMotion) {
       handleThemeChange(newMode);

@@ -1,74 +1,64 @@
 import { create } from "zustand";
 import { ThemePreset } from "@/types/theme";
 import { defaultPresets } from "@/utils/theme-presets";
-import { getThemes } from "@/actions/themes";
+import { replaceSavedPresets, withoutSavedPresets } from "./preset-session";
 
+// UAI_PRESET_SESSION_V1
 interface ThemePresetStore {
   presets: Record<string, ThemePreset>;
+  savedOwner: string | null;
   registerPreset: (name: string, preset: ThemePreset) => void;
   unregisterPreset: (name: string) => void;
   updatePreset: (name: string, preset: ThemePreset) => void;
   getPreset: (name: string) => ThemePreset | undefined;
   getAllPresets: () => Record<string, ThemePreset>;
-  loadSavedPresets: () => Promise<void>;
-  unloadSavedPresets: () => void;
+  setSavedOwner: (owner: string | null) => void;
+  syncSavedPresets: (owner: string, presets: Record<string, ThemePreset>) => void;
 }
 
 export const useThemePresetStore = create<ThemePresetStore>()((set, get) => ({
   presets: defaultPresets,
-  registerPreset: (name: string, preset: ThemePreset) => {
-    set((state) => ({
-      presets: {
-        ...state.presets,
-        [name]: preset,
-      },
-    }));
-  },
-  unregisterPreset: (name: string) => {
+  savedOwner: null,
+  setSavedOwner: (owner) => {
     set((state) => {
-      const { [name]: _, ...remainingPresets } = state.presets;
+      if (state.savedOwner === owner) return state;
+
       return {
-        presets: remainingPresets,
+        savedOwner: owner,
+        presets: withoutSavedPresets(state.presets),
       };
     });
   },
-  loadSavedPresets: async () => {
-    try {
-      const savedThemes = await getThemes();
-      const savedPresets = savedThemes.reduce((acc, theme) => {
-        acc[theme.id] = {
-          label: theme.name,
-          styles: theme.styles,
-          source: "SAVED",
-        };
-        return acc;
-      }, {} as Record<string, ThemePreset>);
+  syncSavedPresets: (owner, presets) => {
+    set((state) => {
+      if (state.savedOwner !== owner) return state;
 
-      set((state) => ({
-        presets: {
-          ...state.presets,
-          ...savedPresets,
-        },
-      }));
-    } catch (error) {
-      console.error("Failed to load saved presets:", error);
-    }
+      return {
+        presets: replaceSavedPresets(state.presets, owner, presets),
+      };
+    });
   },
-  unloadSavedPresets: () => {
-    set({ presets: defaultPresets });
+  registerPreset: (name, preset) => {
+    set((state) => {
+      if (preset.source === "SAVED" && !state.savedOwner) {
+        return state;
+      }
+
+      return {
+        presets: { ...state.presets, [name]: preset },
+      };
+    });
   },
-  updatePreset: (name: string, preset: ThemePreset) => {
-    set((state) => ({
-      presets: {
-        ...state.presets,
-        [name]: preset,
-      },
-    }));
+  unregisterPreset: (name) => {
+    set((state) => {
+      const presets = { ...state.presets };
+      delete presets[name];
+      return { presets };
+    });
   },
-  getPreset: (name: string) => {
-    return get().presets[name];
+  updatePreset: (name, preset) => {
+    get().registerPreset(name, preset);
   },
-  getAllPresets: () => {
-    return get().presets;
-  },
+  getPreset: (name) => get().presets[name],
+  getAllPresets: () => get().presets,
 }));
